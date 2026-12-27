@@ -1,2 +1,2 @@
 source_payload verified; SHA-256: bd07e7cbefd9b2cc7056644b25900d8457f3b09985671ebd2b69b6eca2af40aa
-workflow: setup-android-v4
+workflow: setup-android-v4; D8 class JAR input
