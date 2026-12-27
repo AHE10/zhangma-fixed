@@ -1,17 +1,19 @@
 # 掌码登录修复版
 
-本仓库包含 Android APK 云构建工作流。应用源码通过单独上传的 `source.zip` 提供。
+[![Android APK](https://github.com/AHE10/zhangma-fixed/actions/workflows/android-apk.yml/badge.svg)](https://github.com/AHE10/zhangma-fixed/actions/workflows/android-apk.yml)
 
-## 首次构建
+## 📥 APK 下载
 
-1. 下载本项目提供的 `zhangma-source-upload.zip`。
-2. 在 GitHub 仓库首页点击 **Add file → Upload files**，上传该文件，并将仓库中的文件名改为 `source.zip`（注意：必须是 ZIP 文件本身，不要解压到仓库）。
-3. 提交上传。
-4. 打开 **Actions → Android APK → Run workflow**。
-5. 构建结束后，下载名为 `zhangma-fixed-apk` 的 Artifact ZIP，解压后即可取得 `zhangma-fixed.apk`。
+**[下载最新 APK（zhangma-fixed.apk）](https://github.com/AHE10/zhangma-fixed/releases/latest/download/zhangma-fixed.apk)**
+
+首次成功构建后，上面的链接会直接下载最新 APK，不需要进入 Actions 查找构建产物。每次成功构建都会自动更新 GitHub Releases 中的最新版本。
+
+## 首次构建说明
+
+仓库需要有完整的 `source.zip` 源码压缩包。将源码 ZIP 上传到仓库根目录，文件名必须为 `source.zip`，提交后 GitHub Actions 会自动构建并发布 APK。
 
 ## 安装说明
 
-APK 使用独立包名 `com.zhangma.codex.fixed`，因此可以与原掌码并存，不需要先卸载旧版。它不会继承旧版应用数据，首次启动需要重新登录。
+APK 使用独立包名 `com.zhangma.codex.fixed`，可与原版掌码并存，不需要先卸载旧版。修复版是新的应用实例，不会继承原版的登录凭据、设置或工作区；首次启动需要重新登录。
 
-当前未配置原版签名密钥，云构建使用临时测试签名。后续每次构建的签名都不同，因此新构建不能直接覆盖安装旧的测试版；如需可升级安装，需要配置稳定的私有签名密钥。
+当前工作流使用一次性测试签名，适合首次安装测试。由于没有原版签名密钥，不能保证覆盖安装旧版；每次构建的临时签名也不适用于后续覆盖更新。若要持续升级安装，需要在 GitHub Actions Secrets 配置同一份私有签名密钥。
