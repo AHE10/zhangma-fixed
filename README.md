@@ -22,4 +22,4 @@
 
 ## 构建与验证
 
-GitHub Actions 会校验并解包 `source.tar.xz.b64`，运行登录回归测试，使用 Android SDK 35 / Build Tools 35.0.0 编译 APK，并在签名验证通过后发布到 GitHub Releases。Actions 也会保留 30 天的独立构建产物。
+工作流会按顺序拼接 `source_payload/part_*.b64`，核对归档 SHA-256 后解包，运行登录回归测试，使用 Android SDK 35 / Build Tools 35.0.0 编译 APK。只有 APK 签名与包名检查通过后才发布到 GitHub Releases；Actions 另保留 30 天的构建产物。
