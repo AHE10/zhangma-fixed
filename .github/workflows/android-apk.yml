@@ -3,7 +3,7 @@ name: Android APK
 on:
   push:
     paths:
-      - "source.tar.xz.b64"
+      - ".build-ready"
   workflow_dispatch:
 
 permissions:
@@ -16,12 +16,15 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Decode and extract application source
+      - name: Reconstruct and verify source archive
         shell: bash
         run: |
           set -euo pipefail
-          test -s source.tar.xz.b64
-          base64 --decode source.tar.xz.b64 > source.tar.xz
+          test -d source_payload
+          PARTS="$(find source_payload -maxdepth 1 -type f -name 'part_*.b64' | wc -l)"
+          test "$PARTS" -eq 14
+          cat source_payload/part_*.b64 | tr -d '\r\n ' | base64 --decode > source.tar.xz
+          echo "bd07e7cbefd9b2cc7056644b25900d8457f3b09985671ebd2b69b6eca2af40aa  source.tar.xz" | sha256sum --check
           xz --test source.tar.xz
           mkdir -p project
           tar -xJf source.tar.xz -C project
