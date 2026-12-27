@@ -8,20 +8,19 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out build configuration and source archive
+      - name: Check out source archive
         uses: actions/checkout@v4
 
-      - name: Verify source archive
-        run: test -s source.zip
-
-      - name: Extract application source
+      - name: Verify and extract source archive
         run: |
+          test -s source.zip
+          unzip -tq source.zip
           mkdir -p project
           unzip -q source.zip -d project
           test -f project/AndroidManifest.xml
@@ -44,10 +43,23 @@ jobs:
           cd project
           ./build.sh
 
-      - name: Upload APK
+      - name: Verify APK exists
+        run: test -s project/out/zhangma-fixed.apk
+
+      - name: Upload APK build artifact
         uses: actions/upload-artifact@v4
         with:
           name: zhangma-fixed-apk
           path: project/out/zhangma-fixed.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" project/out/zhangma-fixed.apk \
+            --title "掌码修复版 APK · 构建 ${GITHUB_RUN_NUMBER}" \
+            --notes "由 GitHub Actions 自动构建。下载文件 zhangma-fixed.apk。" \
+            --latest
