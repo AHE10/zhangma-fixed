@@ -73,6 +73,16 @@ jobs:
           set -euo pipefail
           cd project
           chmod +x build.sh
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("build.sh")
+          source = path.read_text()
+          old = '"$TOOLS/d8" --lib "$ANDROID_JAR" --min-api "$MIN_SDK_VERSION" --output out/dex out/classes'
+          new = '(cd out/classes && jar cf ../classes.jar .)\\n"$TOOLS/d8" --lib "$ANDROID_JAR" --min-api "$MIN_SDK_VERSION" --output out/dex out/classes.jar'
+          if source.count(old) != 1:
+              raise SystemExit("Expected D8 command was not found exactly once")
+          path.write_text(source.replace(old, new))
+          PY
           ./build.sh
 
       - name: Verify APK
