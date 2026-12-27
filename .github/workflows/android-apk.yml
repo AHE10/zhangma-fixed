@@ -3,8 +3,7 @@ name: Android APK
 on:
   push:
     paths:
-      - source.zip
-      - .github/workflows/android-apk.yml
+      - .build-ready
   workflow_dispatch:
 
 permissions:
@@ -14,13 +13,18 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out source archive
+      - name: Check out source archive parts
         uses: actions/checkout@v4
 
-      - name: Verify and extract source archive
+      - name: Reconstruct and verify source archive
         run: |
+          test -d source_parts
+          cat source_parts/part_*.b64 | tr -d '\r\n ' | base64 --decode > source.zip
           test -s source.zip
           unzip -tq source.zip
+
+      - name: Extract application source
+        run: |
           mkdir -p project
           unzip -q source.zip -d project
           test -f project/AndroidManifest.xml
