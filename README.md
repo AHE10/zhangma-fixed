@@ -1,13 +1,17 @@
 # 掌码登录修复版
 
-本仓库用于构建掌码 Android 登录修复测试版。源码包保存在 `source_parts/`，GitHub Actions 会将其解码、解压并构建 Android APK。
+本仓库包含 Android APK 云构建工作流。应用源码通过单独上传的 `source.zip` 提供。
 
-## 构建
+## 首次构建
 
-进入 Actions 页面，运行 **Android APK** 工作流。完成后从本次运行的 Artifacts 下载 `zhangma-fixed-apk`，解压得到 `zhangma-fixed.apk`。
+1. 下载本项目提供的 `zhangma-source-upload.zip`。
+2. 在 GitHub 仓库首页点击 **Add file → Upload files**，上传该文件，并将仓库中的文件名改为 `source.zip`（注意：必须是 ZIP 文件本身，不要解压到仓库）。
+3. 提交上传。
+4. 打开 **Actions → Android APK → Run workflow**。
+5. 构建结束后，下载名为 `zhangma-fixed-apk` 的 Artifact ZIP，解压后即可取得 `zhangma-fixed.apk`。
 
-## 注意
+## 安装说明
 
-APK 使用独立包名 `com.zhangma.codex.fixed`，可与原版并存，但不会继承原版登录信息或数据。未配置正式签名 Secrets 时，使用一次性测试签名，后续版本不能覆盖安装此测试包。
+APK 使用独立包名 `com.zhangma.codex.fixed`，因此可以与原掌码并存，不需要先卸载旧版。它不会继承旧版应用数据，首次启动需要重新登录。
 
-源码归档为 base64 分片：`source_parts/part_*`。在 Linux 环境可使用 `cat source_parts/part_* | base64 -d > source.zip` 恢复原 ZIP。
+当前未配置原版签名密钥，云构建使用临时测试签名。后续每次构建的签名都不同，因此新构建不能直接覆盖安装旧的测试版；如需可升级安装，需要配置稳定的私有签名密钥。
