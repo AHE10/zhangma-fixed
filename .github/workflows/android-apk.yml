@@ -3,7 +3,7 @@ name: Android APK
 on:
   push:
     paths:
-      - .build-ready
+      - "source.tar.xz.b64"
   workflow_dispatch:
 
 permissions:
@@ -13,28 +13,29 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out source archive parts
+      - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Reconstruct and verify source archive
+      - name: Decode and extract application source
+        shell: bash
         run: |
-          test -d source_parts
-          cat source_parts/part_*.b64 | tr -d '\r\n ' | base64 --decode > source.zip
-          test -s source.zip
-          unzip -tq source.zip
-
-      - name: Extract application source
-        run: |
+          set -euo pipefail
+          test -s source.tar.xz.b64
+          base64 --decode source.tar.xz.b64 > source.tar.xz
+          xz --test source.tar.xz
           mkdir -p project
-          unzip -q source.zip -d project
-          test -f project/AndroidManifest.xml
-          test -x project/build.sh || chmod +x project/build.sh
+          tar -xJf source.tar.xz -C project
+          test -s project/AndroidManifest.xml
+          test -s project/build.sh
+          test -s project/src/com/zhangma/codex/Session.java
+          test -s project/assets/ui/app.js
+          test -s project/test/LoginRegressionCheck.java
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: "21"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -42,13 +43,42 @@ jobs:
       - name: Install Android build packages
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Build and sign APK
+      - name: Run login regression test
+        shell: bash
         run: |
+          set -euo pipefail
           cd project
+          mkdir -p build/test-classes
+          curl --fail --silent --show-error --location \
+            https://repo.maven.apache.org/maven2/org/json/json/20250517/json-20250517.jar \
+            --output build/org-json.jar
+          javac -encoding UTF-8 -nowarn \
+            -cp build/org-json.jar \
+            -d build/test-classes \
+            $(find test/stubs -name '*.java' -type f) \
+            src/com/zhangma/codex/AllowProxy.java \
+            src/com/zhangma/codex/EngineFiles.java \
+            src/com/zhangma/codex/Rpc.java \
+            src/com/zhangma/codex/Session.java \
+            src/com/zhangma/codex/Web.java \
+            test/LoginRegressionCheck.java
+          java -cp build/test-classes:build/org-json.jar com.zhangma.codex.LoginRegressionCheck
+
+      - name: Build and sign APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd project
+          chmod +x build.sh
           ./build.sh
 
-      - name: Verify APK exists
-        run: test -s project/out/zhangma-fixed.apk
+      - name: Verify APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s project/out/zhangma-fixed.apk
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/aapt" dump badging project/out/zhangma-fixed.apk | grep -F "package: name='com.zhangma.codex.fixed'"
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify project/out/zhangma-fixed.apk
 
       - name: Upload APK build artifact
         uses: actions/upload-artifact@v4
@@ -60,10 +90,12 @@ jobs:
 
       - name: Publish APK to GitHub Releases
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
+          set -euo pipefail
           TAG="build-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" project/out/zhangma-fixed.apk \
             --title "掌码修复版 APK · 构建 ${GITHUB_RUN_NUMBER}" \
-            --notes "由 GitHub Actions 自动构建。下载文件 zhangma-fixed.apk。" \
+            --notes "GitHub Actions 自动构建。包名：com.zhangma.codex.fixed。文件：zhangma-fixed.apk。" \
             --latest
